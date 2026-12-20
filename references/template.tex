@@ -1,0 +1,194 @@
+% !TeX program = xelatex
+% latex-exercise-sheet-template: 2.1.0
+% 用 XeLaTeX 编译（中文排版）。本文件是 latex-exercise-sheet 技能的版式模板。
+% 模板版本标记必须保留；scripts/validate_sheet.py 会校验该版本及后面的核心宏。
+\documentclass[11pt,a4paper,UTF8]{ctexart}
+
+% ---------- 版式与宏包 ----------
+\usepackage[margin=2.2cm,top=2.0cm,bottom=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+% 为 PDF 添加分组标题书签，便于在阅读器中快速索引。
+\usepackage[bookmarks=true,bookmarksopen=true,hidelinks]{hyperref}
+
+\definecolor{sepgray}{gray}{0.75}
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\pagestyle{plain}
+
+% ---------- 标题 ----------
+% 不需要姓名/日期栏时，删除 \exerciseheader 中对应的那一行。
+\newcommand{\exerciseheader}[1]{%
+  \begin{center}
+    {\Large\bfseries #1\par}
+    \vspace{0.9em}
+    {\small 姓名：\underline{\hspace{4.5cm}}\qquad 日期：\underline{\hspace{3.5cm}}}
+  \end{center}
+  \vspace{0.4em}
+}
+
+% ---------- 计数器 ----------
+% 计数器先于引用它们的宏定义；\exercisesection 会在每个新小节把 problemno 重置为 0。
+\newcounter{problemno}
+\newcounter{subproblemno}
+
+% ---------- 编号审计（供 check_layout.py 校验，不要删除） ----------
+% 编译时写出同名的 .exaudit 文件；check_layout.py 据此核对每个小节的
+% 顶层题号是否从 1 开始并连续。不要手工修改 .exaudit。
+\newwrite\exsheetaudit
+\immediate\openout\exsheetaudit=\jobname.exaudit
+\newcommand{\exsheetauditline}[1]{\immediate\write\exsheetaudit{#1}}
+
+% ---------- 分组小标题（可选，不用可删除） ----------
+% 小标题不在原位置立即输出，而是暂存到下一道题；
+% 同时把题目编号重置为 1，并记录一个 PDF 书签。
+% problem / subproblem 会把小标题和第一题放进同一个不可分页块，
+% 从而保证“小标题和它的第一题一定在同一页”。
+\newif\ifpendingexercisesection
+\newcommand{\pendingexercisesection}{}
+\newcounter{sectionbookmark}
+\newcommand{\printsectionsheading}{%
+  \ifpendingexercisesection
+    \stepcounter{sectionbookmark}%
+    \exsheetauditline{SECTION}%
+    \pdfbookmark[1]{\pendingexercisesection}{section.\thesectionbookmark}%
+    {\large\bfseries\pendingexercisesection\par}%
+    \vspace{0.35em}%
+    \global\pendingexercisesectionfalse
+  \fi
+}
+\newcommand{\exercisesection}[1]{%
+  \gdef\pendingexercisesection{#1}%
+  \pendingexercisesectiontrue
+  \setcounter{problemno}{0}% 每个新小节从 1 开始编号
+}
+\AtEndDocument{%
+  \ifpendingexercisesection
+    \par\vspace{0.4em}%
+    \printsectionsheading
+    \PackageWarning{latex-exercise-sheet}{A section heading has no following problem; printed at end}%
+  \fi
+}
+\AtEndDocument{\immediate\closeout\exsheetaudit}
+
+% ---------- 旧接口：共享结尾留白的小问列表（仅兼容旧文件） ----------
+% 新生成的多小问题目请使用下面的 problemgroup + subproblem，让每个小问单独留白。
+% 用法：
+% \begin{subquestions}
+%   \item 第一小问
+%   \item 第二小问
+% \end{subquestions}
+\newenvironment{subquestions}{%
+  \par\vspace{0.15em}%
+  \begin{enumerate}[label=(\arabic*),leftmargin=1.8em,itemsep=0.15em,topsep=0.1em,parsep=0pt]%
+}{%
+  \end{enumerate}%
+}
+
+% ---------- 题目环境 ----------
+% 用法：\begin{problem}{答题空白高度}
+%         题干（仅单问；可含公式、图、表格的非浮动写法）
+%       \end{problem}
+% 整个题目（必要时连同组标题）放在一个不可分页的块中，保证题干与空白区不会被分页拆开。
+% 空白高度按题目工作量选取；优先保证作答空间，常用 2.5--12cm，硬上限见 validate_sheet.py。
+% 块内不要使用 figure/table 等浮动环境（会把图/表丢失）；图和表用非浮动写法。
+\newenvironment{problem}[1]{%
+  \def\problemspace{#1}%
+  \par
+  \refstepcounter{problemno}%
+  \noindent
+  \begin{minipage}{\linewidth}%
+    \setlength{\parindent}{0pt}%
+    \printsectionsheading
+    \exsheetauditline{PROBLEM|\theproblemno}%
+    \textbf{\theproblemno.}\hspace{0.6em}\ignorespaces
+}{%
+    \par\vspace{\problemspace}%
+    \par\vspace{0.35em}%
+    \noindent\textcolor{sepgray}{\rule{\linewidth}{0.4pt}}\par
+  \end{minipage}%
+  \par\vspace{0.7em}%
+}
+
+% ---------- 多小问题目：每个小问独立预留空间 ----------
+% 用法：
+% \begin{problemgroup}{共享题干}
+%   \begin{subproblem}{该小问的空白高度}
+%     第 1 小问内容
+%   \end{subproblem}
+%   \begin{subproblem}{该小问的空白高度}
+%     第 2 小问内容
+%   \end{subproblem}
+% \end{problemgroup}
+%
+% - 小问标号 (1)(2) 等由环境自动生成，不要重复手写。
+% - 每个小问是独立不可分页块，可自然跨页；每个小问单独计留白。
+% - 父题号只在第一小问块顶部出现一次；小标题仍会附着在第一小问块上。
+% - 生成多小问题目时必须使用这个结构；不要再用一个 problem 包住所有小问、
+%   最后只留一个大空白。
+% - 块内不要使用 figure/table 等浮动环境；图用 center + \includegraphics，
+%   需要图注时另行加载 caption 宏包并用 \captionof。
+\newif\ifproblemgroupactive
+\newif\iffirstsubproblem
+\newcommand{\problemgroupstem}{}
+\newenvironment{problemgroup}[1]{%
+  \gdef\problemgroupstem{#1}%
+  \problemgroupactivetrue
+  \firstsubproblemtrue
+  \setcounter{subproblemno}{0}%
+}{%
+  \problemgroupactivefalse
+}
+\newenvironment{subproblem}[1]{%
+  \def\subproblemspace{#1}%
+  \par
+  \noindent
+  \begin{minipage}{\linewidth}%
+    \setlength{\parindent}{0pt}%
+    \printsectionsheading
+    \ifproblemgroupactive\else
+      \PackageWarning{latex-exercise-sheet}{subproblem used outside problemgroup}%
+    \fi
+    \iffirstsubproblem
+      \refstepcounter{problemno}%
+      \exsheetauditline{PROBLEM|\theproblemno}%
+      \textbf{\theproblemno.}\hspace{0.6em}\problemgroupstem\par
+      \vspace{0.15em}%
+      \global\firstsubproblemfalse
+    \fi
+    \refstepcounter{subproblemno}%
+    \textbf{(\thesubproblemno)}\hspace{0.6em}\ignorespaces
+}{%
+    \par\vspace{\subproblemspace}%
+    \par\vspace{0.35em}%
+    \noindent\textcolor{sepgray}{\rule{\linewidth}{0.4pt}}\par
+  \end{minipage}%
+  \par\vspace{0.7em}%
+}
+
+\begin{document}
+
+\exerciseheader{习题}
+
+% ===== 题目区：把下面两道示例题替换为实际题目 =====
+% 为每个顶层题目（problem 或 problemgroup）写一行源题号映射；
+% 多小问的 problemgroup 只需在组前写一次源题号，小问按 (1)(2)... 自动继承。
+% 源题号必须全文件唯一。示例：
+% 原题：示例-1
+\begin{problem}{4cm}
+计算 $\displaystyle\int_0^1 (3x^2+2x)\,\mathrm{d}x$。
+\end{problem}
+
+% 原题：示例-2
+\begin{problem}{6cm}
+已知函数 $f(x)=x^3-3x+1$，求它的单调区间与极值。
+\end{problem}
+% ===== 题目区结束 =====
+
+% ===== 替换内容后，同步更新这行统计（validate_sheet.py 会核对）=====
+% 原题总数：2；小问块总数：0；作答块总数：2
+
+\end{document}
