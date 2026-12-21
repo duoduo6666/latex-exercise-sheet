@@ -1,5 +1,5 @@
 % !TeX program = xelatex
-% latex-exercise-sheet-template: 2.1.0
+% latex-exercise-sheet-template: 2.2.0
 % 用 XeLaTeX 编译（中文排版）。本文件是 latex-exercise-sheet 技能的版式模板。
 % 模板版本标记必须保留；scripts/validate_sheet.py 会校验该版本及后面的核心宏。
 \documentclass[11pt,a4paper,UTF8]{ctexart}
@@ -20,10 +20,19 @@
 \pagestyle{plain}
 
 % ---------- 标题 ----------
+% 用法：
+%   \exerciseheader{主标题}
+%   \exerciseheader[副标题]{主标题}
+% 副标题可选；不写方括号参数时只显示主标题。
 % 不需要姓名/日期栏时，删除 \exerciseheader 中对应的那一行。
-\newcommand{\exerciseheader}[1]{%
+\newcommand{\exerciseheader}[2][]{%
   \begin{center}
-    {\Large\bfseries #1\par}
+    {\Large\bfseries #2\par}
+    \if\relax\detokenize{#1}\relax
+    \else
+      \vspace{0.3em}
+      {\large\bfseries #1\par}
+    \fi
     \vspace{0.9em}
     {\small 姓名：\underline{\hspace{4.5cm}}\qquad 日期：\underline{\hspace{3.5cm}}}
   \end{center}

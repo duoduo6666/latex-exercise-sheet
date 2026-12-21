@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
-TEMPLATE_VERSION_FALLBACK = "2.1.0"
+TEMPLATE_VERSION_FALLBACK = "2.2.0"
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_PATH = SKILL_ROOT / "references" / "template.tex"
 
@@ -161,6 +161,24 @@ def read_braced(text: str, pos: int) -> tuple[str, int] | None:
     return None
 
 
+def read_bracketed(text: str, pos: int) -> tuple[str, int] | None:
+    """text[pos] 应为 '['；返回 (方括号内容, 右括号之后的偏移)。"""
+    if pos >= len(text) or text[pos] != "[":
+        return None
+    brace_depth = 0
+    i = pos + 1
+    while i < len(text):
+        ch = text[i]
+        if ch == "{" and not is_escaped(text, i):
+            brace_depth += 1
+        elif ch == "}" and not is_escaped(text, i) and brace_depth > 0:
+            brace_depth -= 1
+        elif ch == "]" and not is_escaped(text, i) and brace_depth == 0:
+            return text[pos + 1 : i], i + 1
+        i += 1
+    return None
+
+
 def _mask_range(chars: list[str], text: str, start: int, end: int) -> None:
     for k in range(start, min(end, len(text))):
         if text[k] != "\n":
@@ -242,7 +260,19 @@ def parse_sheet(source: str) -> ParsedSheet:
     # 标题命令
     for m in re.finditer(r"\\exerciseheader\b", body):
         absolute = body_start + m.start()
-        res = read_braced(clean, skip_ws(clean, body_start + m.end()))
+        pos = skip_ws(clean, body_start + m.end())
+        # 2.2.0 起可在标题前写可选的 [副标题]；不写时仍兼容单参数调用。
+        if pos < body_end and clean[pos] == "[":
+            optional = read_bracketed(clean, pos)
+            if optional is None:
+                errors.append(
+                    f"第 {line_of(line_starts, absolute)} 行：\\exerciseheader 的副标题缺少右方括号 ]"
+                )
+                header_calls.append((absolute, None))
+                continue
+            _, pos = optional
+            pos = skip_ws(clean, pos)
+        res = read_braced(clean, pos)
         if res is None:
             errors.append(f"第 {line_of(line_starts, absolute)} 行：\\exerciseheader 缺少 {{标题}} 参数")
             header_calls.append((absolute, None))
@@ -546,7 +576,8 @@ def _check_template(text: str, parsed: ParsedSheet, errors: list[str]) -> str | 
             errors.append("hyperref 必须保留 bookmarks=true 选项")
 
     core_checks = [
-        (r"\\newcommand\s*\{\\exerciseheader\}", "\\exerciseheader 宏"),
+        (r"\\newcommand\s*\{\\exerciseheader\}\s*\[\d*\]\s*\[\]", "\\exerciseheader 宏（带可选副标题）"),
+        (r"\\if\\relax\\detokenize\{#1\}\\relax", "副标题空值判断"),
         (r"\\newif\\ifpendingexercisesection", "待输出小节标题开关"),
         (r"\\newcommand\s*\{\\exercisesection\}", "\\exercisesection 宏"),
         (r"\\newcommand\s*\{\\printsectionsheading\}", "\\printsectionsheading 宏"),

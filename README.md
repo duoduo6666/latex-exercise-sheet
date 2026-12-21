@@ -7,6 +7,7 @@
 ## 特性
 
 - **统一模板**：固定 A4、字号、页边距、标题、分隔线和题目块样式。
+- **可选副标题**：`\exerciseheader[副标题]{主标题}` 在标题下方排一行副标题；省略方括号则只有主标题。
 - **作答空间优先**：每个题目块预留独立作答区，宁可增加页数也不压缩留白。
 - **多小问独立分块**：`problemgroup` + `subproblem` 让每个小问单独留白、可自然换页。
 - **每节自动重新编号**：新的 `\exercisesection` 会把大题编号重置为 1。
@@ -24,7 +25,7 @@ latex-exercise-sheet/
 ├── README.md                   # 本文件
 ├── .gitignore
 ├── references/
-│   └── template.tex            # 唯一版式模板（版本 2.1.0）
+│   └── template.tex            # 唯一版式模板（版本 2.2.0）
 └── scripts/
     ├── validate_sheet.py       # 编译前源码规范化校验
     └── check_layout.py         # 编译后 PDF / 日志 / 书签 / 编号校验
@@ -72,10 +73,16 @@ pdftoppm -png -r 96 "习题.pdf" "preview/page"
 从 [references/template.tex](./references/template.tex) 复制出目标 `.tex`，保留顶部版本标记：
 
 ```latex
-% latex-exercise-sheet-template: 2.1.0
+% latex-exercise-sheet-template: 2.2.0
 ```
 
-在 `\begin{document}` 后修改唯一的 `\exerciseheader{...}`，并按题意组织题目：
+在 `\begin{document}` 后修改唯一的 `\exerciseheader{...}`，并按题意组织题目。需要副标题时把副标题写在方括号中，例如：
+
+```latex
+\exerciseheader[2025--2026 学年第二学期\quad 线性代数（A 卷）]{天津职业技术师范大学试卷}
+```
+
+不需要副标题时直接写 `\exerciseheader{主标题}`。随后按题意组织题目：
 
 ```latex
 \exercisesection{习题 7-2}
@@ -187,6 +194,6 @@ pdftoppm -png -r 96 "习题.pdf" "preview/page"
 1. 修改 [references/template.tex](./references/template.tex) 顶部的版本标记；
 2. 更新 [scripts/validate_sheet.py](./scripts/validate_sheet.py) 中的 `TEMPLATE_VERSION_FALLBACK` 及核心检查；
 3. 在 [SKILL.md](./SKILL.md) 中更新模板版本说明；
-4. 用新旧模板各生成一份样例，运行两道校验并查看页面。
+4. 分别用带副标题、不带副标题的写法各生成一份样例，运行两道校验并查看页面。
 
-当前模板版本：**2.1.0**。
+当前模板版本：**2.2.0**。
